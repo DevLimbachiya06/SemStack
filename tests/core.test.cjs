@@ -1,0 +1,77 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const context = { window: {} };
+vm.createContext(context);
+for (const file of ['curricula.js', 'planner.js', 'pdf-import.js']) {
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', file), 'utf8'), context);
+}
+const { SemStackData: D, SemStackPlanner: P, SemStackPDF: PDF } = context.window;
+const course = { id: 'course', name: 'Example', type: 'Theory', credits: 4, internal: 40, external: 40 };
+
+test('credit weighting, mark limits, and a zero SGPA override', () => {
+  assert.equal(P.total({ ...course, internal: 999, external: 999 }), 100);
+  assert.equal(P.total({ ...course, type: 'Lab', internal: 60, external: 40 }), 100);
+  const sem = { overrideSGPA: null, courses: [course, { ...course, credits: 1, internal: 0, external: 0 }] };
+  assert.equal(P.stats(sem, D.scale).sgpa, 7.2);
+  assert.equal(P.stats({ ...sem, overrideSGPA: 0 }, D.scale).sgpa, 0);
+  assert.equal(P.stats({ courses: [], overrideSGPA: null }, D.scale).sgpa, 0);
+});
+
+test('reverse solver respects course locks, lab limits, impossible and secured marks', () => {
+  assert.equal(P.solve([course], D.scale, 10, {}).rows[0].required, 50);
+  assert.equal(P.solve([{ ...course, internal: 10 }], D.scale, 10, {}).rows[0].status, 'impossible');
+  assert.equal(P.solve([{ ...course, internal: 50 }], D.scale, 5, {}).rows[0].status, 'secured');
+  assert.equal(P.solve([{ ...course, type: 'Lab', internal: 55 }], D.scale, 10, {}).rows[0].required, 35);
+  assert.equal(P.solve([course], D.scale, 10, { course: 'F' }).impossible, true);
+  assert.equal(P.solve([{ ...course, internal: 10 }], D.scale, 10, { course: 'A+' }).maxSGPA, 7);
+  const two = [course, { ...course, id: 'lab', type: 'Lab', credits: 1, internal: 60 }];
+  const result = P.solve(two, D.scale, 9, { lab: 'A+' });
+  assert.equal(result.needed, 8.75);
+  assert.equal(result.uniform.grade, 'A');
+});
+
+test('PDF rows detect semester headings, LTPC columns, wrapped titles, and missing credits', () => {
+  const result = PDF.parseLines([
+    'FIRST SEMESTER', 'Course Code Course Name L T P C',
+    'MAT 1172 Computational Mathematics 3 1 0 4',
+    'CSE 1181 Programming Lab 0 0 2 1', 'SEMESTER III',
+    'HUM 3021 Communication Skills 2', 'MAT 2226 Engineering Mathematics',
+    '2 1 0 3', 'IPE 4302 Ethics and Innovation'
+  ]);
+  assert.equal(result.rows.length, 5);
+  assert.equal(result.rows[0].credits, 4);
+  assert.equal(result.rows[1].type, 'Lab');
+  assert.equal(result.rows[2].semester, 3);
+  assert.equal(result.rows[3].credits, 3);
+  assert.equal(result.rows[4].credits, '');
+  assert.match(result.rows[4].warning, /credits/);
+  assert.equal(PDF.semesterNumber('SEMESTER VIII'), 8);
+  assert.equal(PDF.semesterNumber('SECOND SEMESTER'), 2);
+  assert.equal(PDF.semesterNumber('Semester 12'), 12);
+  assert.equal(PDF.semesterNumber('IX SEMESTER'), 9);
+});
+
+test('positioned PDF cells are sorted into rows; duplicate or unassigned rows need review', () => {
+  const lines = PDF.textLines([
+    { str: 'Course', transform: [1, 0, 0, 1, 90, 700] },
+    { str: 'CSE 1171', transform: [1, 0, 0, 1, 10, 700] },
+    { str: '3', transform: [1, 0, 0, 1, 400, 700] }
+  ]);
+  assert.equal(lines[0], 'CSE 1171 Course 3');
+  const result = PDF.parseLines(['CSE 1171 Course 3', 'CSE 1171 Repeated Course 3']);
+  assert.match(result.warnings.join(' '), /No semester/);
+  assert.match(result.warnings.join(' '), /Duplicate/);
+});
+
+test('CSE stays populated while placeholders cannot contribute fabricated credits', () => {
+  const streams = D.streams();
+  assert.equal(streams[0].status, 'active');
+  assert.equal(streams[0].semesters.length, 8);
+  assert.equal(streams[0].semesters.reduce((n, s) => n + s.courses.reduce((n, c) => n + c.credits, 0), 0), 160);
+  assert(streams.slice(1).every(s => s.status === 'coming_soon' && s.semesters.length === 0));
+  streams[0].semesters[0].courses[0].internal = 0;
+  assert.equal(D.streams()[0].semesters[0].courses[0].internal, 38);
+});
