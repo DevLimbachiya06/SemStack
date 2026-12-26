@@ -1,14 +1,12 @@
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
-const assert = require('node:assert/strict');
-const { test } = require('node:test');
-const context = { window: {} };
-vm.createContext(context);
-for (const file of ['curricula.js', 'planner.js', 'pdf-import.js']) {
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', file), 'utf8'), context);
-}
-const { SemStackData: D, SemStackPlanner: P, SemStackPDF: PDF } = context.window;
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as P from '../js/calc.js';
+import * as PDF from '../js/pdf-import.js';
+import { loadStreams } from '../js/storage.js';
+
+const catalog=await loadStreams(new URL('../data/streams.json',import.meta.url),async url=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(url,'utf8'))}));
+const D={scale:P.DEFAULT_SCALE,streams:()=>structuredClone(catalog)};
 const course = { id: 'course', name: 'Example', type: 'Theory', credits: 4, internal: 40, external: 40 };
 
 test('credit weighting, mark limits, and a zero SGPA override', () => {
@@ -74,4 +72,22 @@ test('CSE stays populated while placeholders cannot contribute fabricated credit
   assert(streams.slice(1).every(s => s.status === 'coming_soon' && s.semesters.length === 0));
   streams[0].semesters[0].courses[0].internal = 0;
   assert.equal(D.streams()[0].semesters[0].courses[0].internal, 38);
+});
+
+test('CGPA weights completed and projected credits independently',()=>{
+ const result=P.cgpa([
+  {id:1,completed:true,overrideSGPA:8,courses:[{...course,credits:3}]},
+  {id:2,completed:false,overrideSGPA:null,courses:[{...course,credits:1}]}
+ ],D.scale);
+ assert.equal(result.compCredits,3);assert.equal(result.compPoints,24);
+ assert.equal(result.credits,4);assert.equal(result.points,33);
+ assert.equal(result.rows[1].cumulative,8.25);
+});
+test('/100 theory display converts exactly to /50 storage; labs remain /40',()=>{
+ assert.equal(P.displayedExternal(course,'100'),80);
+ assert.equal(P.storedExternal(80,course,'100'),40);
+ assert.equal(P.displayedExternal(course,'50'),40);
+ assert.equal(P.storedExternal(1000,course,'100'),50);
+ assert.equal(P.markLimit({...course,type:'Lab'},'external','100'),40);
+ assert.equal(P.storedExternal(35,{...course,type:'Lab'},'100'),35);
 });

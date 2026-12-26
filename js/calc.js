@@ -1,5 +1,5 @@
 /* Pure calculation helpers. Theory externals are stored /50; /100 is a display/input mode. */
-window.SemStackPlanner = (() => {
+
  const clamp=(n,min,max)=>Math.min(max,Math.max(min,Number(n)||0));
  const grade=(total,scale)=>[...scale].sort((a,b)=>b.min-a.min).find(g=>total>=g.min)||[...scale].sort((a,b)=>a.min-b.min)[0];
  const total=c=>clamp(c.internal,0,c.type==='Lab'?60:50)+clamp(c.external,0,c.type==='Lab'?40:50);
@@ -30,5 +30,58 @@ window.SemStackPlanner = (() => {
    },0);
    return {rows,needed,uniform,credits,maxSGPA:credits?maxPoints/credits:0,impossible:!credits||target*credits>maxPoints+1e-9||rows.some(r=>r.status==='impossible')||needed>maxGP};
  }
- return {clamp,grade,total,stats,solve};
-})();
+
+
+const DEFAULT_SCALE = [
+  {
+    "grade": "A+",
+    "min": 90,
+    "gp": 10
+  },
+  {
+    "grade": "A",
+    "min": 80,
+    "gp": 9
+  },
+  {
+    "grade": "B",
+    "min": 70,
+    "gp": 8
+  },
+  {
+    "grade": "C",
+    "min": 60,
+    "gp": 7
+  },
+  {
+    "grade": "D",
+    "min": 50,
+    "gp": 6
+  },
+  {
+    "grade": "E",
+    "min": 40,
+    "gp": 5
+  },
+  {
+    "grade": "F",
+    "min": 0,
+    "gp": 0
+  }
+];
+function cgpa(semesters,scale){
+ let credits=0,points=0,compCredits=0,compPoints=0;
+ const rows=semesters.map(sem=>{const s=stats(sem,scale);credits+=s.credits;points+=s.points;if(sem.completed){compCredits+=s.credits;compPoints+=s.points}return {sem,...s,cumulative:credits?points/credits:0}});
+ return {rows,credits,points,compCredits,compPoints};
+}
+function markLimit(course,field,scheme='100'){
+ return field==='internal'?(course.type==='Lab'?60:50):(course.type==='Lab'?40:scheme==='100'?100:50);
+}
+function displayedExternal(course,scheme='100'){
+ return course.type==='Theory'&&scheme==='100'?course.external*2:course.external;
+}
+function storedExternal(value,course,scheme='100'){
+ const bounded=clamp(value,0,markLimit(course,'external',scheme));
+ return course.type==='Theory'&&scheme==='100'?bounded/2:bounded;
+}
+export { DEFAULT_SCALE, clamp, grade, total, stats, solve, cgpa, markLimit, displayedExternal, storedExternal };

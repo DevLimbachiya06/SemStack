@@ -1,6 +1,8 @@
+import config from './config.js';
+
 /* Heuristic PDF table extractor. All rows require human review; source files never leave the browser.
  * Scanned/image-only PDFs need OCR elsewhere, then manual entry or a text-searchable PDF. */
-window.SemStackPDF = (() => {
+
  const ordinals=['FIRST','SECOND','THIRD','FOURTH','FIFTH','SIXTH','SEVENTH','EIGHTH','NINTH','TENTH','ELEVENTH','TWELFTH'];
  const romans=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
  function semesterNumber(line){
@@ -42,17 +44,17 @@ window.SemStackPDF = (() => {
  async function extract(file,{signal,onProgress=()=>{}}={}){
    if(file.size>20*1024*1024)throw Error('PDF is larger than 20 MB. Use a smaller program-structure PDF.');
    if(!file.name.toLowerCase().endsWith('.pdf'))throw Error('Choose a PDF file. Export DOCX to PDF first.');
-   const config=window.SEMSTACK_CONFIG.pdf;let lib;
+   const pdfConfig=config.pdf;let lib;
    try{
      lib=await new Promise((resolve,reject)=>{
        const cancel=()=>reject(new DOMException('Import cancelled','AbortError'));
        if(signal?.aborted){cancel();return;}
        signal?.addEventListener('abort',cancel,{once:true});
-       import(config.moduleUrl).then(resolve,reject).finally(()=>signal?.removeEventListener('abort',cancel));
+       import(pdfConfig.moduleUrl).then(resolve,reject).finally(()=>signal?.removeEventListener('abort',cancel));
      });
    }catch(error){if(error.name==='AbortError')throw error;throw Error('PDF.js could not load. Check your connection, retry, or add courses manually.')}
    if(signal?.aborted)throw new DOMException('Import cancelled','AbortError');
-   lib.GlobalWorkerOptions.workerSrc=config.workerUrl;
+   lib.GlobalWorkerOptions.workerSrc=pdfConfig.workerUrl;
    const loading=lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false});
    const abort=()=>{void loading.destroy().catch(()=>{})};signal?.addEventListener('abort',abort,{once:true});let doc;
    try{doc=await loading.promise;if(doc.numPages>150)throw Error('This PDF has over 150 pages. Import just the curriculum pages.');
@@ -62,5 +64,4 @@ window.SemStackPDF = (() => {
    }catch(error){if(signal?.aborted)throw new DOMException('Import cancelled','AbortError');if(error.name==='PasswordException')throw Error('This PDF is password protected. Import an unlocked copy.');throw error}
    finally{signal?.removeEventListener('abort',abort);await loading.destroy()}
  }
- return {extract,parseLines,semesterNumber,textLines};
-})();
+export {extract,parseLines,semesterNumber,textLines};

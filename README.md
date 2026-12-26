@@ -18,15 +18,15 @@ The reverse solver uses a conservative uniform grade for unlocked courses. It is
 
 ## Run locally
 
-Open `index.html`, or serve the repository (recommended for password profiles, PDF imports and configured OAuth):
+Serve the repository with a local HTTP server. ES modules and fetched JSON require HTTP(S); opening `index.html` directly with `file://` is no longer supported:
 
 ```sh
 python -m http.server 8000
 ```
 
-Open <http://localhost:8000>. The planner, guest mode and manual entry use local files only. PDF.js is loaded on demand from a pinned CDN; configured Firebase authentication requires internet access. Browser password profiles use Web Crypto, which requires HTTPS or localhost in browsers that restrict it on `file:` URLs.
+Open <http://localhost:8000>. No bundler, dependency installation, transpilation or build command is needed. The browser loads native ES modules plus `data/streams.json` and the referenced CSE curriculum. The planner, guest mode and manual entry need no external service after those local resources load. PDF.js loads from its pinned CDN on demand; configured Firebase authentication requires internet access. Browser password profiles use Web Crypto over HTTPS or localhost.
 
-Deploy the repository root to Cloudflare Pages, Vercel or any static host: no framework, no build command, output directory `.`. Keep `styles.css` and `js/` alongside `index.html`.
+Deploy the repository root to Cloudflare Pages, Vercel or any static host: no framework, no build command, output directory `.`. Keep `styles/`, `data/` and `js/` alongside `index.html`. Asset and JSON URLs resolve relative to their modules, so the app also works under a URL subdirectory.
 
 ## Authentication and profiles
 
@@ -40,7 +40,7 @@ The default adapter is explicitly **local demo mode**:
 To enable real Firebase authentication, edit the public client configuration in `js/config.js`:
 
 ```js
-window.SEMSTACK_CONFIG = {
+const config = {
   auth: {
     provider: 'firebase',
     firebase: {
@@ -55,6 +55,7 @@ window.SEMSTACK_CONFIG = {
     workerUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs'
   }
 };
+export default config;
 ```
 
 Enable Email/Password and Google providers in Firebase Console and authorize your host domain. In configured mode, credentials require email, and Google uses the official Firebase popup flow. Actual provider errors stay errors; they never silently downgrade to a demo account. Guest remains an explicit option. This flow is implemented but has not been verified against a live Firebase project because no project configuration was supplied.
@@ -75,7 +76,7 @@ Saving replaces the selected program's curriculum and marks **only in your curre
 
 ## Data schema and migration
 
-`js/curricula.js` exposes `streams()` with this extensible shape:
+`data/streams.json` is the master program index. The active CSE record references `./cse-2022.json`, which contains all eight supplied semesters. Placeholder records have empty semesters until a user imports or enters a curriculum. `storage.js` loads these files before hydration and normalizes them into the existing v2 profile shape:
 
 ```js
 {
@@ -94,21 +95,44 @@ The first new profile copies a valid original `semstack_planner_v1` (or older `m
 
 Storage is origin-specific. Export before changing browsers, domains, or from local files to a hosted site. Backups contain personal marks and notes; keep them private. Corrupt profile saves are not silently overwritten.
 
-## Source and checks
+## Folder structure
 
-- `index.html`, `styles.css`: single-page shell and responsive glass UI.
-- `js/curricula.js`: supplied CSE data and program templates.
-- `js/planner.js`: pure marks, GPA and reverse-solver math.
-- `js/auth.js`, `js/config.js`: local/Firebase authentication adapter and public configuration.
-- `js/pdf-import.js`: PDF.js extraction and review-oriented parser.
-- `js/app.js`: profile state, UI, import staging and persistence.
-
-Run calculation and parser regression checks with Node.js:
-
-```sh
-node --test tests/core.test.cjs
+```text
+SemStack/
+├── index.html             # UI shell; one native module entry point
+├── styles/
+│   └── main.css           # Unchanged glass UI, theme variables and responsive styles
+├── data/
+│   ├── streams.json       # Master school/program index and curriculum references
+│   └── cse-2022.json      # Full supplied CSE Honours Reg 2022, Revised 2024 curriculum
+├── js/
+│   ├── app.js             # Bootstrap, rendering, event wiring, tabs and theme
+│   ├── calc.js            # Pure GPA/CGPA, grade, scaling and reverse-solver math
+│   ├── storage.js         # Profile persistence, validation, migration and JSON I/O
+│   ├── auth.js            # Existing demo/Firebase adapter, now an ES module
+│   ├── config.js          # Public client configuration; default ES export
+│   └── pdf-import.js      # Existing PDF.js extraction and parser, now an ES module
+├── tests/
+│   ├── core.test.mjs      # Calculator, solver, scaling and parser regression tests
+│   └── storage.test.mjs   # JSON loading, persistence, migrations and backup tests
+├── README.md
+└── .gitignore
 ```
 
-Browser verification covers signup/login, profile isolation and persistence, migration, /100 math, inline solver edits, manual activation, a generated curriculum PDF through the real PDF.js CDN, JSON backup flows, mobile/desktop layouts and keyboard interaction. Local screenshots and review reports are excluded from git.
+`index.html` loads `./styles/main.css` and a single `<script type="module" src="./js/app.js"></script>`. All application dependencies use explicit imports/exports; there are no `window.SemStack*` application globals. Auth and PDF helpers remain separate modules to retain those features without folding them back into `app.js`. `config.js` still accepts an optional preloaded `globalThis.SEMSTACK_CONFIG` override for existing deployments.
+
+`calc.js` does not access the DOM or browser storage. `storage.js` owns localStorage/sessionStorage, profile serialization, the unchanged v1/v2 migration rules, validation and JSON downloads/imports. It does not render UI; `app.js` displays its results and errors. Existing saved profiles and exported JSON retain their version, keys and structure.
+
+Catalog loading failure keeps the splash visible with **Retry loading**; no profile data is modified until the required JSON is available.
+
+## Checks
+
+Run calculation, parser and storage regression checks with Node.js 22.7+ (no packages to install):
+
+```sh
+node --test tests/core.test.mjs tests/storage.test.mjs
+```
+
+Browser verification covers signup/login, profile isolation and persistence, migration, /100 math, inline solver edits, manual activation, a generated curriculum PDF through the real PDF.js CDN, JSON backup flows, mobile/desktop layouts and keyboard interaction. The ES module refactor is also compared against the preceding version at 390×844 and 1440×900 for sign-in, every planner tab, Dark mode, empty programs and import staging. Local screenshots and review reports are excluded from git.
 
 Independent academic planning aid; verify regulations, curriculum credits, grading and final results with MAHE Dubai.

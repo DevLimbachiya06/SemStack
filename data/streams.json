@@ -1,0 +1,86 @@
+{
+  "streams": [
+    {
+      "id": "cse-hons",
+      "school": "School of Engineering & IT",
+      "programName": "Computer Science & Engineering (Honours)",
+      "degreeType": "B.Tech",
+      "regulation": "2022 (Revised 2024)",
+      "status": "active",
+      "curriculum": "./cse-2022.json",
+      "semesters": []
+    },
+    {
+      "id": "it",
+      "school": "School of Engineering & IT",
+      "programName": "Information Technology",
+      "degreeType": "B.Tech",
+      "regulation": "To be confirmed",
+      "status": "coming_soon",
+      "semesters": []
+    },
+    {
+      "id": "mechatronics",
+      "school": "School of Engineering & IT",
+      "programName": "Mechatronics",
+      "degreeType": "B.Tech",
+      "regulation": "To be confirmed",
+      "status": "coming_soon",
+      "semesters": []
+    },
+    {
+      "id": "civil",
+      "school": "School of Engineering & IT",
+      "programName": "Civil Engineering",
+      "degreeType": "B.Tech",
+      "regulation": "To be confirmed",
+      "status": "coming_soon",
+      "semesters": []
+    },
+    {
+      "id": "mechanical",
+      "school": "School of Engineering & IT",
+      "programName": "Mechanical Engineering",
+      "degreeType": "B.Tech",
+      "regulation": "To be confirmed",
+      "status": "coming_soon",
+      "semesters": []
+    },
+    {
+      "id": "electrical",
+      "school": "School of Engineering & IT",
+      "programName": "Electrical & Electronics Engineering",
+      "degreeType": "B.Tech",
+      "regulation": "To be confirmed",
+      "status": "coming_soon",
+      "semesters": []
+    },
+    {
+      "id": "bba",
+      "school": "School of Business",
+      "programName": "Business Administration",
+      "degreeType": "BBA",
+      "regulation": "To be confirmed",
+      "status": "coming_soon",
+      "semesters": []
+    },
+    {
+      "id": "design",
+      "school": "School of Design & Architecture",
+      "programName": "Design",
+      "degreeType": "B.Des",
+      "regulation": "To be confirmed",
+      "status": "coming_soon",
+      "semesters": []
+    },
+    {
+      "id": "biotechnology",
+      "school": "School of Life Sciences",
+      "programName": "Biotechnology",
+      "degreeType": "B.Sc",
+      "regulation": "To be confirmed",
+      "status": "coming_soon",
+      "semesters": []
+    }
+  ]
+}
