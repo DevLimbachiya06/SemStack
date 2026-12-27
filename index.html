@@ -6,6 +6,7 @@
   <meta name="description" content="SemStack: a customizable GPA, marks and curriculum planner for students. Adapt your courses, credits and grading scale to your institution." />
   <title>SemStack — GPA & Program Planner</title>
   <link rel="stylesheet" href="./styles/main.css" />
+  <link rel="stylesheet" href="./styles/workspace.css" />
   <script type="module" src="./js/app.js"></script>
 </head>
 <body>
@@ -19,24 +20,25 @@
         <a class="brand" href="#" aria-label="SemStack home"><span class="brand-mark">S</span><span><strong>Sem<span>Stack</span></strong><small>GPA & Program Planner</small></span></a>
         <div class="header-actions"><span id="save-status" class="save-label" role="status">Saved on this browser</span><button id="theme-toggle" class="icon-btn" aria-label="Switch to dark mode" title="Toggle color theme">☾</button><details class="profile-menu"><summary id="profile-summary">Profile</summary><div class="glass menu-content"><strong id="profile-name"></strong><small id="profile-mode"></small><button data-action="program-focus">Switch program</button><button data-action="export">Export my backup</button><button data-action="logout">Log out / Switch profile</button></div></details></div>
       </div>
-      <nav class="shell tabs" aria-label="Planner views"><button data-tab="semester" class="active" aria-current="page">Semester calculator</button><button data-tab="solver">Target SGPA solver</button><button data-tab="cgpa">CGPA organizer</button><button data-tab="settings">Grading & data</button></nav>
+      <nav class="shell tabs" aria-label="Planner views"><button data-tab="semester" class="active" aria-current="page" aria-label="Semester calculator"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 9h8M8 13h3M8 17h2M14 13h2M14 17h2"/></svg></span><span>Marks</span></button><button data-tab="solver" aria-label="Target SGPA solver"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l7-7M17 5h2v2"/></svg></span><span>Targets</span></button><button data-tab="cgpa" aria-label="CGPA organizer"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M7 15l4-5 4 3 5-7M16 6h4v4"/></svg></span><span>Progress</span></button><button data-tab="settings" aria-label="Grading & data"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--solid)"/><circle cx="15" cy="12" r="2" fill="var(--solid)"/><circle cx="11" cy="17" r="2" fill="var(--solid)"/></svg></span><span>Settings</span></button></nav>
     </header>
     <main class="shell main">
       <section class="glass program-toolbar" aria-label="Program and semester controls">
-        <div class="program-fields"><label class="program-field">Stream / Program<select id="program-select"></select></label><label>Year / Semester<select id="semester-select"></select></label><button data-action="import" class="secondary import-btn">↑ Import curriculum from PDF</button><button data-action="new-program" class="quiet">+ Add program</button></div>
+        <div class="workspace-heading"><h2>Your program</h2><p class="muted">Choose the curriculum and semester you’re working on.</p></div>
+        <div class="program-fields"><label class="program-field">Stream / Program<select id="program-select"></select></label><label>Year / Semester<select id="semester-select"></select></label><button data-action="import" class="secondary import-btn">Import curriculum from PDF</button><button data-action="new-program" class="quiet">+ Add program</button></div>
         <div class="program-detail"><span id="program-meta"></span><span id="program-status" class="badge"></span></div>
-        <div id="semester-pills" class="semester-pills" role="group" aria-label="Quick switch semester"></div>
+        <div class="semester-heading">Jump to semester</div><div id="semester-pills" class="semester-pills" role="group" aria-label="Quick switch semester"></div>
       </section>
       <div id="view"></div>
     </main>
     <footer class="shell">SemStack · Your semester, in perspective.<br><span>Independent student planning aid. Confirm curriculum, credits and grading rules with your institution.</span></footer>
   </div>
   <dialog id="import-dialog" aria-labelledby="import-title">
-    <div class="dialog-header"><div><p class="eyebrow">CURRICULUM WORKSPACE</p><h2 id="import-title">Import, review, make it yours.</h2></div><button type="button" data-action="close-import" class="icon-btn" aria-label="Close curriculum importer">×</button></div>
+    <div class="dialog-header"><div><h2 id="import-title">Import, review, make it yours.</h2></div><button type="button" data-action="close-import" class="icon-btn" aria-label="Close curriculum importer">×</button></div>
     <p class="muted">Extract a text-searchable PDF or add rows manually. Nothing is saved until you review and confirm.</p>
     <div class="import-fields"><label>Save to program<select id="import-target"></select></label><label>Regulation / revision<input id="import-regulation" maxlength="120" placeholder="e.g. 2024 Revised" /></label></div>
     <div id="new-program-fields" class="import-fields" hidden><label>Program name<input id="new-program-name" maxlength="140" placeholder="e.g. Master of Business Administration" /></label><label>School<input id="new-program-school" maxlength="120" placeholder="e.g. School of Business" /></label><label>Degree type<input id="new-program-degree" maxlength="40" placeholder="e.g. MBA" /></label></div>
-    <div class="upload-area"><label class="button secondary file-button">↑ Choose curriculum PDF<input id="pdf-file" type="file" accept=".pdf,application/pdf" /></label><span class="muted">PDF up to 20 MB · DOCX? Export to PDF first.</span><button data-action="add-stage-row" class="quiet">+ Add course manually</button></div>
+    <div class="upload-area"><label class="button secondary file-button">Choose curriculum PDF<input id="pdf-file" type="file" accept=".pdf,application/pdf" /></label><span class="muted">PDF up to 20 MB · DOCX? Export to PDF first.</span><button data-action="add-stage-row" class="quiet">+ Add course manually</button></div>
     <div id="pdf-progress" hidden role="status"><progress id="pdf-progress-bar" max="100" value="0"></progress><span id="pdf-progress-text">Loading PDF.js…</span><button data-action="cancel-pdf" class="quiet">Cancel extraction</button></div>
     <p id="import-feedback" class="notice" role="status">Your file is processed in this browser. PDF.js loads from a CDN only when needed.</p>
     <details class="source-text"><summary>Review extracted text / paste table rows</summary><label class="sr-only" for="source-text">Curriculum text</label><textarea id="source-text" rows="6" placeholder="FIRST SEMESTER&#10;CSE 1171 Programming for Problem Solving 3 0 0 3"></textarea><button data-action="parse-text" class="secondary">Parse pasted text</button></details>

@@ -101,7 +101,8 @@ Storage is origin-specific. Export before changing browsers, domains, or from lo
 SemStack/
 ├── index.html             # UI shell; one native module entry point
 ├── styles/
-│   └── main.css           # Unchanged glass UI, theme variables and responsive styles
+│   ├── main.css           # Base component styles
+│   └── workspace.css      # Responsive design tokens, hierarchy and restrained motion
 ├── data/
 │   ├── streams.json       # Master school/program index and curriculum references
 │   └── cse-2022.json      # Full supplied CSE Honours Reg 2022, Revised 2024 curriculum
@@ -119,11 +120,15 @@ SemStack/
 └── .gitignore
 ```
 
-`index.html` loads `./styles/main.css` and a single `<script type="module" src="./js/app.js"></script>`. All application dependencies use explicit imports/exports; there are no `window.SemStack*` application globals. Auth and PDF helpers remain separate modules to retain those features without folding them back into `app.js`. `config.js` still accepts an optional preloaded `globalThis.SEMSTACK_CONFIG` override for existing deployments.
+`index.html` loads `./styles/main.css` and `./styles/workspace.css`, followed by a single `<script type="module" src="./js/app.js"></script>`. All application dependencies use explicit imports/exports; there are no `window.SemStack*` application globals. Auth and PDF helpers remain separate modules to retain those features without folding them back into `app.js`. `config.js` still accepts an optional preloaded `globalThis.SEMSTACK_CONFIG` override for existing deployments.
 
 `calc.js` does not access the DOM or browser storage. `storage.js` owns localStorage/sessionStorage, profile serialization, the unchanged v1/v2 migration rules, validation and JSON downloads/imports. It does not render UI; `app.js` displays its results and errors. Existing saved profiles and exported JSON retain their version, keys and structure.
 
 Catalog loading failure keeps the splash visible with **Retry loading**; no profile data is modified until the required JSON is available.
+
+## Interface design
+
+The workspace uses CSS and native Web Animations rather than third-party animation runtimes: desktop program rail, tablet toolbar, and phone-sized course-entry layouts; active navigation underlines, focused controls, and brief change feedback. Reduced-motion settings disable animation. Calculations, curriculum, storage and authentication are unchanged.
 
 ## Checks
 

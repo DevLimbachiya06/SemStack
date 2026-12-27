@@ -101,3 +101,20 @@ test('public-facing branding is university-neutral', () => {
   assert.match(app, /Customize your program to match your university’s curriculum/);
   assert.doesNotMatch(html + app, /MAHE Dubai|Manipal Academy/i);
 });
+
+test('workspace navigation and marks layouts keep accessible labels and reduced-motion support', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../styles/workspace.css', import.meta.url), 'utf8');
+  for (const name of ['Semester calculator','Target SGPA solver','CGPA organizer','Grading & data']) {
+    assert(html.includes('aria-label="' + name + '"'));
+  }
+  assert.match(html, /styles\/workspace\.css/);
+  assert.match(app, /prefers-reduced-motion: reduce/);
+  assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
+  assert.match(css, /@media\(max-width:650px\)/);
+  assert.match(app, /class="marks-table"/);
+  assert.match(app, /data-label="End-semester"/);
+  assert.match(app, /class="solver-table"/);
+  assert.match(app, /class="cgpa-table"/);
+});
