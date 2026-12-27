@@ -200,7 +200,7 @@ dialog::backdrop{background:rgba(12,26,42,.6);backdrop-filter:blur(4px)}
   .brand{gap:7px}.brand strong{font-size:19px}.brand small{font-size:9px}.brand-mark{width:36px;height:36px;border-radius:10px}
   .header-actions{gap:5px}.profile-menu summary{min-height:44px;padding:11px 9px;font-size:12px}.icon-btn{width:44px;min-height:44px}
   .app-header{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-  .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+  .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
   .tabs button{flex-direction:column;justify-content:center;gap:5px;padding:8px 2px 9px;font-size:11px;min-height:58px;white-space:nowrap}
   .tabs button::after{inset:auto 8px 0}
   .nav-icon{font-size:17px;height:18px;line-height:18px}

@@ -8,7 +8,7 @@ const catalog=await loadStreams(new URL('../data/streams.json',import.meta.url),
 function memory(){const map=new Map();return {getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,String(value)),removeItem:key=>map.delete(key)}}
 
 test('catalog resolves its relative curriculum URL and keeps placeholder semesters empty',async()=>{
- assert.equal(catalog.length,9);assert.equal(catalog[0].semesters.length,8);
+ assert.equal(catalog.length,11);assert.equal(catalog[0].semesters.length,8);
  assert.equal(catalog[0].id,'cse-hons');
  assert(catalog.slice(1).every(s=>s.status==='coming_soon'&&!s.semesters.length));
  const requested=[];
@@ -69,8 +69,17 @@ test('curriculum JSON remains portable and excludes personal results',()=>{
  const store=createStorage(catalog,memory()),data=store.makeData();
  const exported=curriculumJSON(data.streams[0]);
  assert.equal(exported.format,'semstack-curriculum-v1');
- assert(exported.streams[0].semesters.every(s=>!s.completed&&s.overrideSGPA===null&&s.courses.every(c=>c.internal===0&&c.external===0)));
+ assert(exported.streams[0].semesters.every(s=>!s.completed&&s.overrideSGPA===null&&s.courses.every(c=>c.internal===null&&c.external===null)));
  const imported=store.parseBackup(JSON.stringify(exported));
  assert.equal(imported.kind,'curriculum');assert.equal(imported.stream.semesters.length,8);
- assert.equal(data.streams[0].semesters[0].courses[0].internal,38);
+ assert.equal(data.streams[0].semesters[0].courses[0].internal,null);
+});
+
+test('recorded grade labels and achieved scores survive backup and stay out of curriculum exports',()=>{
+ const local=memory(),store=createStorage(catalog,local),data=store.makeData(),course=data.streams[0].semesters[0].courses[0];
+ Object.assign(course,{officialGrade:'B+',officialGP:8.5,officialTotal:78.25,internal:null,external:null});
+ store.saveProfile('results-test',data);const recovered=store.loadProfile('results-test').data.streams[0].semesters[0].courses[0];
+ assert.equal(recovered.officialGrade,'B+');assert.equal(recovered.officialGP,8.5);assert.equal(recovered.officialTotal,78.25);assert.equal(recovered.internal,null);
+ const clean=curriculumJSON(data.streams[0]).streams[0].semesters[0].courses[0];
+ assert(!('officialGrade' in clean));assert(!('officialGP' in clean));assert(!('officialTotal' in clean));
 });

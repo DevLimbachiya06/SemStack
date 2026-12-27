@@ -20,7 +20,7 @@ test('credit weighting, mark limits, and a zero SGPA override', () => {
 
 test('reverse solver respects course locks, lab limits, impossible and secured marks', () => {
   assert.equal(P.solve([course], D.scale, 10, {}).rows[0].required, 50);
-  assert.equal(P.solve([{ ...course, internal: 10 }], D.scale, 10, {}).rows[0].status, 'impossible');
+  assert.equal(P.solve([{ ...course, internal: 10 }], D.scale, 10, {}).impossible, true);
   assert.equal(P.solve([{ ...course, internal: 50 }], D.scale, 5, {}).rows[0].status, 'secured');
   assert.equal(P.solve([{ ...course, type: 'Lab', internal: 55 }], D.scale, 10, {}).rows[0].required, 35);
   assert.equal(P.solve([course], D.scale, 10, { course: 'F' }).impossible, true);
@@ -29,6 +29,16 @@ test('reverse solver respects course locks, lab limits, impossible and secured m
   const result = P.solve(two, D.scale, 9, { lab: 'A+' });
   assert.equal(result.needed, 8.75);
   assert.equal(result.uniform.grade, 'A');
+});
+
+test('target solver chooses feasible mixed grades and responds to credit-weighted thresholds', () => {
+ const subjects=Array.from({length:4},(_,i)=>({...course,id:`c${i}`,credits:1,internal:40}));
+ const low=P.solve(subjects,D.scale,8.05,{}),high=P.solve(subjects,D.scale,9.05,{});
+ assert.equal(low.impossible,false);
+ assert.equal(low.achievedSGPA,8.25);
+ assert.equal(high.achievedSGPA,9.25);
+ assert.notDeepEqual(low.rows.map(r=>r.assigned.grade),high.rows.map(r=>r.assigned.grade));
+ assert(low.rows.reduce((sum,r)=>sum+r.assigned.gp*r.course.credits,0)/4>=8.05);
 });
 
 test('PDF rows detect semester headings, LTPC columns, wrapped titles, and missing credits', () => {
@@ -71,7 +81,7 @@ test('CSE stays populated while placeholders cannot contribute fabricated credit
   assert.equal(streams[0].semesters.reduce((n, s) => n + s.courses.reduce((n, c) => n + c.credits, 0), 0), 160);
   assert(streams.slice(1).every(s => s.status === 'coming_soon' && s.semesters.length === 0));
   streams[0].semesters[0].courses[0].internal = 0;
-  assert.equal(D.streams()[0].semesters[0].courses[0].internal, 38);
+  assert.equal(D.streams()[0].semesters[0].courses[0].internal, null);
 });
 
 test('CGPA weights completed and projected credits independently',()=>{
@@ -92,6 +102,34 @@ test('/100 theory display converts exactly to /50 storage; labs remain /40',()=>
  assert.equal(P.storedExternal(35,{...course,type:'Lab'},'100'),35);
 });
 
+test('weighted assessment, exam minimum, and mark granularity are respected',()=>{
+ const c={...course,internalMax:30,internal:26,external:40,externalMinimum:45,externalStep:2};
+ assert.equal(P.courseGrade(c,D.scale).gp,0);
+ const plan=P.solve([c],D.scale,8,{}, {passAll:true});
+ assert.equal(plan.impossible,false);
+ assert.equal(plan.rows[0].required,46);
+ assert.equal(P.courseGrade({...c,external:46},D.scale).gp,8);
+ assert.equal(P.storedExternal(80,c,'100'),56);
+});
+test('recorded points, exclusions, and incomplete data are distinguished',()=>{
+ const c={...course,officialGP:9,internal:null,external:null};
+ const result=P.solve([c,{...course,id:'excluded',excludeGPA:true,internal:null}],D.scale,9,{}, {passAll:true});
+ assert.equal(result.achievedSGPA,9);
+ assert.equal(result.credits,4);
+ assert.equal(P.solve([{...course,internal:null}],D.scale,8).missing,true);
+ assert.equal(P.solve([{...c,officialGP:0}],D.scale,0,{}, {passAll:true}).impossible,true);
+ assert.equal(P.cgpa([{completed:true,courses:[{...course,internal:null}]}],D.scale).completedPending,true);
+});
+test('typical 21-credit term reaches several distinct goals with actual grades',()=>{
+ const subjects=[4,4,4,4,3,1,1].map((credits,i)=>({...course,id:'c'+i,credits,internal:36+i}));
+ const results=[8.05,8.15,8.35,8.55,8.75,9.05].map(target=>{
+  const p=P.solve(subjects,D.scale,target,{}, {passAll:true});
+  assert(!p.impossible);
+  assert(P.stats({courses:p.rows.map(r=>({...r.course,external:r.required}))},D.scale).sgpa>=target);
+  return p.rows.map(r=>r.required).join(',');
+ });
+ assert(new Set(results).size>=5);
+});
 
 test('public-facing branding is university-neutral', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');

@@ -10,11 +10,11 @@ A responsive, browser-local single-page app with a light-first frosted glass UI 
 - Data-entry placeholders for B.Tech IT, Mechatronics, Civil, Mechanical, Electrical & Electronics, BBA, B.Des and B.Sc Biotechnology. Add any other school, degree or regulation with **Add program**.
 - Placeholder programs show **Needs course & credit data** and never contribute fabricated credits to calculations. These records are templates, not a complete or current admissions catalogue. Confirm current program offerings, course details and grading rules with your own institution.
 - Credit-weighted SGPA and CGPA, completion tracking, SGPA overrides, semester notes/deadlines, and an SVG CGPA trend.
-- Theory defaults to **End-Sem /100 scaled to /50**, plus /50 theory mode; labs remain 60 internal + 40 external. Stored theory externals always use /50, so switching display modes does not change GPA. Existing saves retain their selected scheme.
+- Theory defaults to **End-Sem /100 scaled to /50**, plus /50 theory mode; labs default to 60 internal + 40 external; both weights are editable per course. Stored exam marks use the course-specific weighted maximum, so switching display modes does not change GPA. Existing saves retain their selected scheme.
 - Reverse target-SGPA solver with per-course locks, inline internal edits synchronized with the marks table, impossible/already-secured indicators, per-row internal reset, and auto-fill of required externals.
 - Editable grade cutoffs and grade points, per-program plans, profile backups, and curriculum JSON export/import.
 
-The reverse solver uses a conservative uniform grade for unlocked courses. It is not a global optimizer over all grade combinations. Course rows report actual marks feasibility; the summary includes locks and attainable marks. Preloaded CSE marks and completed-semester overrides are examples from the supplied planner. Replace them with your own results.
+The reverse solver searches feasible mixed-grade combinations by credit points and actual attainable marks. It minimizes normalized required exam marks or squared requirements (balanced mode). Discrete grade bands mean some adjacent targets legitimately share an optimal plan. It never guarantees a university result; confirm grading rules before planning. New profiles and curriculum exports exclude example scores.
 
 ## Run locally
 
@@ -67,7 +67,7 @@ See [Firebase Google authentication](https://firebase.google.com/docs/auth/web/g
 1. Choose a program, then **Import curriculum from PDF**, or use **Add program**.
 2. Select a searchable PDF (up to 20 MB / 150 pages), add rows manually, or paste extracted table text.
 3. Review the staging table: semester, course code, name, credits, and Theory/Lab. Fix missing credits, remove duplicate rows and check ambiguous course types.
-4. Enter/confirm the regulation, check the review confirmation, and choose **Save to Stream**. That program becomes active immediately, with /100 theory mode and zero entered marks.
+4. Enter/confirm the regulation, check the review confirmation, and choose **Save to Stream**. That program becomes active immediately, with /100 theory mode and empty marks.
 5. Export curriculum JSON for reuse or review in the repository. Profile backups separately include marks, preferences and notes.
 
 Saving replaces the selected program's curriculum and marks **only in your current profile**. To extend a partial curriculum, use **Grading & data → Edit current courses manually** and include the existing rows. Export a backup first if preserving marks matters. Only loaded semesters participate in CGPA projections; importing two semesters does not imply a complete degree.
@@ -141,3 +141,32 @@ node --test tests/core.test.mjs tests/storage.test.mjs
 Browser verification covers signup/login, profile isolation and persistence, migration, /100 math, inline solver edits, manual activation, a generated curriculum PDF through the real PDF.js CDN, JSON backup flows, mobile/desktop layouts and keyboard interaction. The ES module refactor is also compared against the preceding version at 390×844 and 1440×900 for sign-in, every planner tab, Dark mode, empty programs and import staging. Local screenshots and review reports are excluded from git.
 
 Independent academic planning aid; verify regulations, curriculum credits, grading and final results with your own university.
+
+## University expansion and accuracy
+
+- **MAHE Dubai:** supplied CSE curriculum template; verify cohort rules and thresholds via official documents.
+- **NUS:** [2026/27 CS curriculum](https://www.comp.nus.edu.sg/cug/per-cohort/cs/cs-26-27/) and [grading policy](https://www.nus.edu.sg/registrar/academic-information-policies/undergraduate-students/academic-structure-grading). Selected courses can be reviewed in the import dialog. Confirm numerical cutoffs locally; the solver requires a five-point scale.
+- **UCL:** [CS BSc programme](https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/computer-science-bsc) and [classification rules](https://www.ucl.ac.uk/study/current-students/academic-manual/chapters/chapter-4-assessment-framework-taught-programmes/section-4-classification). Indicative modules only. The GPA solver is disabled for this programme until classification rules are supported.
+
+Source entries are curated partial samples, not a certified catalogue. New profiles start with illustrative grading rules and require explicit confirmation in Grading & data before the required-marks solver runs. Per-course weights, exam minimum, weighted mark increment, GPA exclusions and official grade points can be set by clicking Edit or right-clicking a course. Marks and analytics distinguish missing results from scores of zero. Neither predicted marks nor custom overrides are official grades.
+
+Future scale: maintain a versioned institution/program/cohort registry with source URLs, effective dates, reviewers and verified assessment policies; add institution-specific classification/repeat-policy adapters; implement secure authenticated storage with per-user authorization and reproducible anonymized regression fixtures; expand coverage only upon verification. Do not scrape or publish private student marksheets.
+
+## Import academic results
+
+Open **Marks & courses**, choose the relevant program and semester, and select **Import results PDF**. This is separate from the curriculum importer and does not replace courses or unrelated marks.
+
+- Reads selectable-text PDFs locally using PDF.js; image-only pages use browser-local Tesseract OCR. PNG/JPEG/WebP/BMP image upload and force-OCR mode are supported. The first load needs internet access to download the engines and English language model. Supports SLcM-style internal totals, grade-sheet rows, and clearly labelled internal / exam / total / grade / grade-point table columns.
+- Matches existing courses by code or exact name, filters explicitly detected semester headings, stages ambiguous or duplicate rows, and allows manual matching and correction. Select Add as new course to stage missing subjects; confirm course code, name, credits and coursework weight. Empty programs can create a semester with their first results. The full-screen review workspace uses a responsive card grid with only vertical scrolling. For multi-semester files, import each semester separately. Never assume missing grades, marks or credit values.
+- Review weighted component marks (not normalized /100 exam display), achieved total /100, recorded grade label and GPA points, and GPA exclusion before applying. Blank fields leave existing values unchanged. Confirm suggested grade points against the official grade scale.
+- Optionally enter or import official semester GPA and mark the semester completed. Recorded grade points and achieved totals remain separate from hypothetical marks; unavailable split scores remain blank.
+- Image-only scans use OCR automatically when a page has little selectable text; force OCR for mixed or poorly recognized PDFs. Review all recognized text, especially grades and decimals. OCR is currently English and limited to 30 scanned PDF pages per import.
+- Results persist in the current browser profile and are included in private profile backups, but excluded from curriculum-only exports. The source PDF and extracted text are not saved or uploaded.
+
+## OCR reliability and semester matching
+
+- Numeric totals split onto the next line are joined only when the line explicitly says Marks Obtained. Component subtables do not substitute for the published total.
+- Grade-sheet rows stop at the summary / grading legend, and explicit GPA-exclusion footnotes are respected. Detached grades require review.
+- Text-rich PDFs with missing grade cells now trigger OCR automatically. OCR reads word bounding boxes, retries incomplete grade tables with contrast enhancement, and crops individual missing grade cells when the PDF text geometry exposes a grade-column header. OCR recovery and conflicting values are staged for explicit review. If OCR fails but selectable text exists, the selectable text remains available.
+- A subject found in another semester is offered as a move instead of a duplicate, preserving the existing course ID and marks. Moves only apply after review. The import semester selector allows repeated imports from a single multi-semester transcript.
+- Real-document regression testing uses private local inputs. No personal transcript values are embedded in source files or public test fixtures.

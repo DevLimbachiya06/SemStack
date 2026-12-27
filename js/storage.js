@@ -38,11 +38,11 @@ export async function loadStreams(catalogURL=new URL('../data/streams.json',impo
 /** Profile validation, migration and serialization have no DOM dependencies. */
 export function createStorage(catalog,local=globalThis.localStorage){
  const D={streams:()=>clone(catalog),scale:P.DEFAULT_SCALE};
- function defaults(s){return {semester:s.semesters[0]?.id||1,scheme:'100',targetSGPA:8.5,targetCGPA:8.5,locks:{},notes:{},includeMinor:false,includeHonours:false,extras:[]}}
+ function defaults(s){return {scale:clone(D.scale),strategy:'minimum',passAll:true,rulesConfirmed:false,semester:s.semesters[0]?.id||1,scheme:'100',targetSGPA:8.5,targetCGPA:8.5,locks:{},notes:{},includeMinor:false,includeHonours:false,extras:[]}}
  function normalizeCourse(c,index,semId){
    if(!c||typeof c.name!=='string'||!c.name.trim()||typeof c.code!=='string'||!c.code.trim())throw Error('Every course needs a name and code.');
    const credits=Number(c.credits);if(c.credits===''||!Number.isFinite(credits)||credits<0||credits>40)throw Error('Course credits must be between 0 and 40.');
-   const type=c.type==='Lab'?'Lab':'Theory';return {id:typeof c.id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(c.id)?c.id:`s${semId}-c${index}`,code:c.code.trim().slice(0,40),name:c.name.trim().slice(0,240),type,credits,internal:P.clamp(c.internal,0,type==='Lab'?60:50),external:P.clamp(c.external,0,type==='Lab'?40:50)};
+   const type=c.type==='Lab'?'Lab':'Theory',internalMax=P.clamp(c.internalMax??(type==='Lab'?60:50),0,100),externalMax=100-internalMax;return {id:typeof c.id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(c.id)?c.id:`s${semId}-c${index}`,code:c.code.trim().slice(0,40),name:c.name.trim().slice(0,240),type,credits,internalMax,externalMinimum:P.clamp(c.externalMinimum,0,externalMax),externalStep:P.clamp(c.externalStep??(type==='Lab'?1:.5),.01,100),excludeGPA:!!c.excludeGPA,officialGP:c.officialGP==null?null:P.clamp(c.officialGP,0,10),officialGrade:typeof c.officialGrade==='string'?c.officialGrade.trim().slice(0,16):'',officialTotal:c.officialTotal==null?null:P.clamp(c.officialTotal,0,100),internal:c.internal==null?null:P.clamp(c.internal,0,internalMax),external:c.external==null?null:P.clamp(c.external,0,externalMax)};
  }
  function normalizeStream(s){
    if(!s||typeof s.id!=='string'||!/^[\w-]{1,100}$/.test(s.id)||['__proto__','prototype','constructor'].includes(s.id)||!s.programName?.trim())throw Error('Invalid program identity.');
@@ -51,24 +51,22 @@ export function createStorage(catalog,local=globalThis.localStorage){
      if(!Array.isArray(sem.courses)||sem.courses.length>150)throw Error('A semester can have up to 150 courses.');
      return {id,name:`Semester ${id}`,completed:!!sem.completed,overrideSGPA:sem.overrideSGPA==null||sem.overrideSGPA===''?null:P.clamp(sem.overrideSGPA,0,10),courses:sem.courses.map((c,i)=>normalizeCourse(c,i,id))};
    }).sort((a,b)=>a.id-b.id);
-   return {id:s.id,school:String(s.school||'Other school').slice(0,120),programName:s.programName.trim().slice(0,140),degreeType:String(s.degreeType||'Program').slice(0,40),regulation:String(s.regulation||'To be confirmed').slice(0,120),status:semesters.some(s=>s.courses.length)?'active':'coming_soon',semesters};
+   return {id:s.id,university:String(s.university||'Custom / unspecified').slice(0,140),school:String(s.school||'Other school').slice(0,120),programName:s.programName.trim().slice(0,140),degreeType:String(s.degreeType||'Program').slice(0,40),regulation:String(s.regulation||'To be confirmed').slice(0,120),status:semesters.some(s=>s.courses.length)?'active':'coming_soon',semesters};
  }
- function makeData(){const streams=D.streams().map(normalizeStream);return {version:2,activeProgram:'cse-hons',darkMode:false,scale:clone(D.scale),streams,plans:Object.fromEntries(streams.map(s=>[s.id,defaults(s)]))}}
+ function makeData(){const streams=D.streams().map(normalizeStream);for(const stream of streams)for(const sem of stream.semesters){sem.completed=false;sem.overrideSGPA=null;for(const c of sem.courses){c.internal=null;c.external=null;c.officialGP=null;c.officialGrade='';c.officialTotal=null}}return {version:2,activeProgram:'cse-hons',darkMode:false,scale:clone(D.scale),streams,plans:Object.fromEntries(streams.map(s=>[s.id,defaults(s)]))}}
  function checkScale(scale){
-   const ordered=D.scale.map(d=>scale.find(g=>g.grade===d.grade));
-   if(ordered.some(g=>!g))throw Error('Include all seven standard grades.');
-   if(ordered.at(-1).min!==0)throw Error('The F cutoff must remain 0 to cover all marks.');
-   for(let i=1;i<ordered.length;i++)if(ordered[i-1].min<=ordered[i].min||ordered[i-1].gp<ordered[i].gp)throw Error('Keep cutoffs strictly descending and grade points non-increasing from A+ to F.');
+ if(!Array.isArray(scale)||scale.length<2||scale.length>20||scale.some(g=>typeof g.grade!=='string'||!g.grade.trim()||g.grade.length>16||!Number.isFinite(g.min)||g.min<0||g.min>100||!Number.isFinite(g.gp)||g.gp<0||g.gp>10)||new Set(scale.map(g=>g.grade)).size!==scale.length)throw Error('Use 2–20 unique grade labels with valid cutoffs and points.');
+ const ordered=[...scale].sort((a,b)=>b.min-a.min);if(ordered.at(-1).min!==0||ordered.at(-1).gp!==0)throw Error('Lowest grade needs cutoff and points of zero.');
+ for(let i=1;i<ordered.length;i++)if(ordered[i-1].min<=ordered[i].min||ordered[i-1].gp<ordered[i].gp)throw Error('Cutoffs must be distinct; grade points must increase with marks.');
  }
  function validateBackup(raw){
    if(!raw||raw.version!==2||!Array.isArray(raw.streams)||!raw.streams.length||raw.streams.length>80)throw Error('Choose a SemStack v2 profile backup or a curriculum JSON file.');
-   const streams=raw.streams.map(normalizeStream),ids=new Set(streams.map(s=>s.id));if(ids.size!==streams.length)throw Error('Duplicate program IDs.');
-   const scale=raw.scale;if(!Array.isArray(scale)||scale.length!==7||scale.some(g=>!D.scale.some(d=>d.grade===g.grade)||!Number.isFinite(g.min)||g.min<0||g.min>100||!Number.isFinite(g.gp)||g.gp<0||g.gp>10)||new Set(scale.map(g=>g.grade)).size!==7)throw Error('Invalid grading scale.');
-   checkScale(scale);
+   const streams=raw.streams.map(normalizeStream),ids=new Set(streams.map(s=>s.id));if(ids.size!==streams.length)throw Error('Duplicate program IDs.');for(const item of D.streams())if(!ids.has(item.id)){const fresh=normalizeStream(item);for(const sem of fresh.semesters){sem.completed=false;sem.overrideSGPA=null;for(const c of sem.courses){c.internal=null;c.external=null;c.officialGP=null;c.officialGrade='';c.officialTotal=null}}streams.push(fresh);ids.add(item.id)}
+   const scale=raw.scale;checkScale(scale);
    const normalized={version:2,activeProgram:ids.has(raw.activeProgram)?raw.activeProgram:streams[0].id,darkMode:!!raw.darkMode,scale:scale.map(g=>({grade:g.grade,min:g.min,gp:g.gp})),streams,plans:{}};
-   for(const s of streams){const old=raw.plans?.[s.id]||{},p=defaults(s);p.semester=s.semesters.some(x=>x.id===Number(old.semester))?Number(old.semester):(s.semesters[0]?.id||1);p.scheme=old.scheme==='50'?'50':'100';p.targetSGPA=old.targetSGPA==null?8.5:P.clamp(old.targetSGPA,0,10);p.targetCGPA=old.targetCGPA==null?8.5:P.clamp(old.targetCGPA,0,10);p.includeMinor=!!old.includeMinor;p.includeHonours=!!old.includeHonours;
+   for(const s of streams){const old=raw.plans?.[s.id]||{},p=defaults(s);p.semester=s.semesters.some(x=>x.id===Number(old.semester))?Number(old.semester):(s.semesters[0]?.id||1);p.scale=clone(old.scale||scale);checkScale(p.scale);p.strategy=old.strategy==='balanced'?'balanced':'minimum';p.passAll=old.passAll!==false;p.rulesConfirmed=old.rulesConfirmed===true;p.scheme=old.scheme==='50'?'50':'100';p.targetSGPA=old.targetSGPA==null?8.5:P.clamp(old.targetSGPA,0,P.maxGP(p.scale));p.targetCGPA=old.targetCGPA==null?8.5:P.clamp(old.targetCGPA,0,P.maxGP(p.scale));p.includeMinor=!!old.includeMinor;p.includeHonours=!!old.includeHonours;
      if(Array.isArray(old.extras))p.extras=old.extras.slice(0,8).map((c,i)=>normalizeCourse(c,i,99));
-     for(const [key,value]of Object.entries(old.locks||{}))if(key.length<200&&normalized.scale.some(g=>g.grade===value))p.locks[key]=value;
+     for(const [key,value]of Object.entries(old.locks||{}))if(key.length<200&&p.scale.some(g=>g.grade===value))p.locks[key]=value;
      for(const [key,value]of Object.entries(old.notes||{}))if(/^\d+$/.test(key))p.notes[key]=String(value).slice(0,2000);
      normalized.plans[s.id]=p;
    }return normalized;
@@ -76,7 +74,7 @@ export function createStorage(catalog,local=globalThis.localStorage){
  function migrateV1(raw){
    if(!raw?.semesters)throw Error('Invalid legacy backup.');const result=makeData();const s=result.streams.find(s=>s.id==='cse-hons');s.semesters=normalizeStream({...s,semesters:Object.entries(raw.semesters).map(([id,sem])=>({id:Number(id),...sem}))}).semesters;
    const p=result.plans[s.id];p.semester=s.semesters.some(s=>s.id===Number(raw.activeSem))?Number(raw.activeSem):1;p.scheme=raw.theoryScheme==='50'?'50':'100';p.targetSGPA=raw.targetSGPA??8.5;p.targetCGPA=raw.targetCGPA??8.5;p.includeMinor=!!raw.includeMinor;p.includeHonours=!!raw.includeHonours;result.darkMode=!!raw.darkMode;
-   if(raw.scale)result.scale=raw.scale.map(({grade,min,gp})=>({grade,min,gp}));
+   if(raw.scale){result.scale=raw.scale.map(({grade,min,gp})=>({grade,min,gp}));p.scale=clone(result.scale)}
    for(const sem of s.semesters)for(const c of sem.courses){const lock=raw.lockedGrades?.[`${sem.id}-${c.code}-${c.name}`];if(lock)p.locks[c.id]=lock}
    return validateBackup(result);
  }
@@ -105,7 +103,7 @@ export function createStorage(catalog,local=globalThis.localStorage){
  async function importJSON(file){if(file.size>5*1024*1024)throw Error('JSON backup must be under 5 MB.');return parseBackup(await file.text())}
  return {defaults,normalizeCourse,normalizeStream,makeData,checkScale,validateBackup,migrateV1,saveProfile,readRawProfile,hasProfile,loadProfile,parseBackup,importJSON};
 }
-export function curriculumJSON(s){return {format:'semstack-curriculum-v1',streams:[{...clone(s),semesters:s.semesters.map(sem=>({id:sem.id,name:sem.name,completed:false,overrideSGPA:null,courses:sem.courses.map(c=>({code:c.code,name:c.name,type:c.type,credits:c.credits,internal:0,external:0}))}))}]}}
+export function curriculumJSON(s){return {format:'semstack-curriculum-v1',streams:[{...clone(s),semesters:s.semesters.map(sem=>({id:sem.id,name:sem.name,completed:false,overrideSGPA:null,courses:sem.courses.map(c=>({code:c.code,name:c.name,type:c.type,credits:c.credits,internalMax:c.internalMax,externalMinimum:c.externalMinimum,externalStep:c.externalStep,excludeGPA:c.excludeGPA,internal:null,external:null}))}))}]}}
 
 /** Downloads are initiated only by an explicit export/recovery action. */
 export function downloadText(text,name){const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}

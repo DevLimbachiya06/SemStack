@@ -8,7 +8,8 @@
       "regulation": "2022 (Revised 2024)",
       "status": "active",
       "curriculum": "./cse-2022.json",
-      "semesters": []
+      "semesters": [],
+      "university": "MAHE Dubai"
     },
     {
       "id": "it",
@@ -17,7 +18,8 @@
       "degreeType": "B.Tech",
       "regulation": "To be confirmed",
       "status": "coming_soon",
-      "semesters": []
+      "semesters": [],
+      "university": "MAHE Dubai"
     },
     {
       "id": "mechatronics",
@@ -26,7 +28,8 @@
       "degreeType": "B.Tech",
       "regulation": "To be confirmed",
       "status": "coming_soon",
-      "semesters": []
+      "semesters": [],
+      "university": "MAHE Dubai"
     },
     {
       "id": "civil",
@@ -35,7 +38,8 @@
       "degreeType": "B.Tech",
       "regulation": "To be confirmed",
       "status": "coming_soon",
-      "semesters": []
+      "semesters": [],
+      "university": "MAHE Dubai"
     },
     {
       "id": "mechanical",
@@ -44,7 +48,8 @@
       "degreeType": "B.Tech",
       "regulation": "To be confirmed",
       "status": "coming_soon",
-      "semesters": []
+      "semesters": [],
+      "university": "MAHE Dubai"
     },
     {
       "id": "electrical",
@@ -53,7 +58,8 @@
       "degreeType": "B.Tech",
       "regulation": "To be confirmed",
       "status": "coming_soon",
-      "semesters": []
+      "semesters": [],
+      "university": "MAHE Dubai"
     },
     {
       "id": "bba",
@@ -62,7 +68,8 @@
       "degreeType": "BBA",
       "regulation": "To be confirmed",
       "status": "coming_soon",
-      "semesters": []
+      "semesters": [],
+      "university": "MAHE Dubai"
     },
     {
       "id": "design",
@@ -71,7 +78,8 @@
       "degreeType": "B.Des",
       "regulation": "To be confirmed",
       "status": "coming_soon",
-      "semesters": []
+      "semesters": [],
+      "university": "MAHE Dubai"
     },
     {
       "id": "biotechnology",
@@ -79,6 +87,27 @@
       "programName": "Biotechnology",
       "degreeType": "B.Sc",
       "regulation": "To be confirmed",
+      "status": "coming_soon",
+      "semesters": [],
+      "university": "MAHE Dubai"
+    },
+    {
+      "id": "nus-cs-2026",
+      "university": "National University of Singapore",
+      "school": "School of Computing",
+      "programName": "Computer Science",
+      "degreeType": "BComp",
+      "regulation": "2026/27 cohort",
+      "status": "coming_soon",
+      "semesters": []
+    },
+    {
+      "id": "ucl-cs-2027",
+      "university": "University College London",
+      "school": "Computer Science",
+      "programName": "Computer Science",
+      "degreeType": "BSc",
+      "regulation": "2027 entry (indicative)",
       "status": "coming_soon",
       "semesters": []
     }
