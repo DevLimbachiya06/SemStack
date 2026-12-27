@@ -91,3 +91,13 @@ test('/100 theory display converts exactly to /50 storage; labs remain /40',()=>
  assert.equal(P.markLimit({...course,type:'Lab'},'external','100'),40);
  assert.equal(P.storedExternal(35,{...course,type:'Lab'},'100'),35);
 });
+
+
+test('public-facing branding is university-neutral', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  assert.match(html, /<title>SemStack — GPA & Program Planner<\/title>/);
+  assert.match(html, /Independent student planning aid/);
+  assert.match(app, /Customize your program to match your university’s curriculum/);
+  assert.doesNotMatch(html + app, /MAHE Dubai|Manipal Academy/i);
+});

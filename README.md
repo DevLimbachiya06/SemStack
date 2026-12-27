@@ -1,14 +1,14 @@
 # SemStack
 
-**A multi-program GPA, marks and curriculum planner for MAHE Dubai.**
+**A customizable GPA, marks and curriculum planner for university students.**
 
-A responsive, browser-local single-page app with a light-first frosted glass UI and a Dark mode toggle. No build step or backend is required. The supplied B.Tech (Honours) Computer Science & Engineering curriculum, Regulation 2022 (Revised 2024), is fully populated across eight semesters.
+A responsive, browser-local single-page app with a light-first frosted glass UI and a Dark mode toggle. No build step or backend is required. An included B.Tech (Honours) Computer Science & Engineering starter curriculum, Regulation 2022 (Revised 2024), is populated across eight semesters. Treat it as a starting template, not a universal curriculum; import or enter your own courses, credits and grading rules.
 
 ## Programs and planning
 
 - School/program selectors, year/semester selectors, and quick semester pills.
 - Data-entry placeholders for B.Tech IT, Mechatronics, Civil, Mechanical, Electrical & Electronics, BBA, B.Des and B.Sc Biotechnology. Add any other school, degree or regulation with **Add program**.
-- Placeholder programs show **Needs course & credit data** and never contribute fabricated credits to calculations. These records are templates, not a complete or current admissions catalogue. Check current offerings with [MAHE Dubai](https://www.manipaldubai.com/programs).
+- Placeholder programs show **Needs course & credit data** and never contribute fabricated credits to calculations. These records are templates, not a complete or current admissions catalogue. Confirm current program offerings, course details and grading rules with your own institution.
 - Credit-weighted SGPA and CGPA, completion tracking, SGPA overrides, semester notes/deadlines, and an SVG CGPA trend.
 - Theory defaults to **End-Sem /100 scaled to /50**, plus /50 theory mode; labs remain 60 internal + 40 external. Stored theory externals always use /50, so switching display modes does not change GPA. Existing saves retain their selected scheme.
 - Reverse target-SGPA solver with per-course locks, inline internal edits synchronized with the marks table, impossible/already-secured indicators, per-row internal reset, and auto-fill of required externals.
@@ -26,7 +26,7 @@ python -m http.server 8000
 
 Open <http://localhost:8000>. No bundler, dependency installation, transpilation or build command is needed. The browser loads native ES modules plus `data/streams.json` and the referenced CSE curriculum. The planner, guest mode and manual entry need no external service after those local resources load. PDF.js loads from its pinned CDN on demand; configured Firebase authentication requires internet access. Browser password profiles use Web Crypto over HTTPS or localhost.
 
-Deploy the repository root to Cloudflare Pages, Vercel or any static host: no framework, no build command, output directory `.`. Keep `styles/`, `data/` and `js/` alongside `index.html`. Asset and JSON URLs resolve relative to their modules, so the app also works under a URL subdirectory.
+The public release at [sem-stack.pages.dev](https://sem-stack.pages.dev/) builds from GitHub `main` on Cloudflare Pages. The build runs regression checks, copies only runtime assets into `dist/`, and resets bundled sample marks and completed-semester overrides in the deployed copy. Keep `styles/`, `data/` and `js/` alongside `index.html` when deploying elsewhere, and use empty starting marks for public releases. Asset and JSON URLs resolve relative to their modules, so the app also works under a URL subdirectory.
 
 ## Authentication and profiles
 
@@ -91,7 +91,7 @@ Saving replaces the selected program's curriculum and marks **only in your curre
 }
 ```
 
-The first new profile copies a valid original `semstack_planner_v1` (or older `mahe_dubai_cse_planner_v1`) save, once. Its source is preserved, existing v2 profile data wins, and other new profiles start fresh. `semstack_v1_migrated_to` records that one-time migration. Old JSON backups can also be restored through **Grading & data**. All new persistent/session keys use `semstack_`.
+The first new profile copies a valid original `semstack_planner_v1` (or the earlier institution-specific legacy key) save, once. Its source is preserved, existing v2 profile data wins, and other new profiles start fresh. `semstack_v1_migrated_to` records that one-time migration. Old JSON backups can also be restored through **Grading & data**. All new persistent/session keys use `semstack_`.
 
 Storage is origin-specific. Export before changing browsers, domains, or from local files to a hosted site. Backups contain personal marks and notes; keep them private. Corrupt profile saves are not silently overwritten.
 
@@ -135,4 +135,4 @@ node --test tests/core.test.mjs tests/storage.test.mjs
 
 Browser verification covers signup/login, profile isolation and persistence, migration, /100 math, inline solver edits, manual activation, a generated curriculum PDF through the real PDF.js CDN, JSON backup flows, mobile/desktop layouts and keyboard interaction. The ES module refactor is also compared against the preceding version at 390×844 and 1440×900 for sign-in, every planner tab, Dark mode, empty programs and import staging. Local screenshots and review reports are excluded from git.
 
-Independent academic planning aid; verify regulations, curriculum credits, grading and final results with MAHE Dubai.
+Independent academic planning aid; verify regulations, curriculum credits, grading and final results with your own university.
