@@ -25,8 +25,8 @@
     <main class="shell main">
       <section class="glass program-toolbar" aria-label="Program and semester controls">
         <div class="workspace-heading"><h2>Your program</h2><p class="muted">Choose the curriculum and semester you’re working on.</p></div>
-        <div class="program-fields"><label class="program-field">Stream / Program<select id="program-select"></select></label><label>Year / Semester<select id="semester-select"></select></label><button data-action="import" class="secondary import-btn">Import curriculum from PDF</button><button data-action="new-program" class="quiet">+ Add program</button></div>
-        <div class="program-detail"><span id="program-meta"></span><span id="program-status" class="badge"></span></div>
+        <details id="program-options" class="program-options" open><summary><span><strong id="program-current">Current program</strong><small>Change program or curriculum</small></span><span class="program-chevron" aria-hidden="true">⌄</span></summary><div class="program-fields"><label class="program-field">Stream / Program<select id="program-select"></select></label><label>Year / Semester<select id="semester-select"></select></label><button data-action="import" class="secondary import-btn">Import curriculum from PDF</button><button data-action="new-program" class="quiet">+ Add program</button></div>
+        <div class="program-detail"><span id="program-meta"></span><span id="program-status" class="badge"></span></div></details>
         <div class="semester-heading">Jump to semester</div><div id="semester-pills" class="semester-pills" role="group" aria-label="Quick switch semester"></div>
       </section>
       <div id="view"></div>

@@ -274,3 +274,45 @@ dialog::backdrop{background:rgba(12,26,42,.6);backdrop-filter:blur(4px)}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* Prioritize the calculator on phones; program management remains available. */
+.program-options>summary{display:none}
+.program-options>summary small{display:block;font-size:11px;color:var(--muted);font-weight:500}
+.program-chevron{font-size:20px;color:var(--muted);transition:transform .2s var(--ease)}
+.program-options[open] .program-chevron{transform:rotate(180deg)}
+.auth-guest-start{margin:0 0 16px}
+.auth-guest-start p{font-size:11px;color:var(--muted);margin:7px 0 0;text-align:center}
+.auth-card .auth-guest-start [data-action=guest]{background:var(--navy);color:var(--on-navy);margin:0;border-color:transparent}
+.auth-card .auth-guest-start [data-action=guest]:hover{background:var(--navy-deep);color:var(--on-navy)}
+:root.theme-switching *, :root.theme-switching *::before, :root.theme-switching *::after{transition:none!important}
+@media(min-width:651px) and (max-width:1099px){
+  .marks-table,.solver-table{table-layout:fixed;min-width:700px}
+  .marks-table th,.solver-table th{white-space:normal;line-height:1.25;font-size:11px}
+  .marks-table td,.marks-table th,.solver-table td,.solver-table th{padding:10px 7px}
+  .marks-table .course-title,.solver-table .course-title{min-width:0;overflow-wrap:anywhere}
+  .marks-table th:nth-child(1){width:24%}.marks-table th:nth-child(2){width:8%}.marks-table th:nth-child(3){width:5%}
+  .marks-table th:nth-child(4){width:13%}.marks-table th:nth-child(5){width:17%}.marks-table th:nth-child(6){width:12%}.marks-table th:nth-child(7){width:10%}.marks-table th:nth-child(8){width:11%}
+  .solver-table th:nth-child(1){width:21%}.solver-table th:nth-child(2){width:5%}.solver-table th:nth-child(3){width:21%}.solver-table th:nth-child(4){width:15%}
+  .solver-table th:nth-child(5){width:9%}.solver-table th:nth-child(6){width:15%}.solver-table th:nth-child(7){width:14%}
+  .marks-table .mark-group input,.solver-table .mark-group input{width:52px}
+  .solver-table .solver-lock{width:100%;min-width:0;padding:8px 6px}
+  .solver-table .mark-group{gap:3px;flex-wrap:wrap}
+}
+@media(max-width:650px){
+  .program-toolbar{padding:12px 14px}
+  .workspace-heading{display:none}
+  .program-options>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;min-height:48px}
+  .program-options>summary::-webkit-details-marker{display:none}
+  .program-options>summary strong{display:block;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+  .program-options>summary small{margin-top:4px}
+  .program-options[open] .program-fields{padding-top:13px;animation:panel-in .18s var(--ease)}
+  .semester-heading{margin-top:10px}
+  .semester-pills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;gap:5px}
+  .semester-pills button{min-width:0}
+  .auth-copy{padding:20px}
+  .auth-copy h1{font-size:29px;line-height:1.13;margin:15px 0 8px}
+  .auth-copy>p{font-size:12px;margin-bottom:0}
+  .auth-roadmap{display:none}
+  .auth-guest-start{margin:0 0 14px}
+  .auth-card h2{font-size:23px;margin-bottom:10px}
+}
