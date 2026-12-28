@@ -83,3 +83,13 @@ test('recorded grade labels and achieved scores survive backup and stay out of c
  const clean=curriculumJSON(data.streams[0]).streams[0].semesters[0].courses[0];
  assert(!('officialGrade' in clean));assert(!('officialGP' in clean));assert(!('officialTotal' in clean));
 });
+
+test('scan provenance, theme and tour completion survive a profile round trip',()=>{
+ const store=createStorage(catalog,memory()),data=store.makeData();
+ const sem=data.streams[0].semesters[0];sem.hasScan=true;sem.courses[0].source='ocr';sem.courses[0].ocrMatched=true;
+ data.theme='heritage-grove';data.darkMode=true;data.hasCompletedTour=true;
+ store.saveProfile('review',data);const restored=store.loadProfile('review').data;
+ assert.equal(restored.theme,'heritage-grove');assert.equal(restored.darkMode,true);assert.equal(restored.hasCompletedTour,true);
+ assert.equal(restored.streams[0].semesters[0].hasScan,true);assert.equal(restored.streams[0].semesters[0].courses[0].source,'ocr');assert.equal(restored.streams[0].semesters[0].courses[0].ocrMatched,true);
+});
+

@@ -136,7 +136,7 @@ test('public-facing branding is university-neutral', () => {
   const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   assert.match(html, /<title>SemStack — GPA & Program Planner<\/title>/);
   assert.match(html, /Independent student planning aid/);
-  assert.match(app, /Customize your program to match your university’s curriculum/);
+  assert.match(app, /Keep your courses, marks and GPA goals together in one place/);
   assert.doesNotMatch(html + app, /MAHE Dubai|Manipal Academy/i);
 });
 

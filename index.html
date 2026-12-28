@@ -5,20 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="SemStack: a customizable GPA, marks and curriculum planner for students. Adapt your courses, credits and grading scale to your institution." />
   <title>SemStack — GPA & Program Planner</title>
+  <link rel="icon" type="image/png" href="./assets/semstack-mark.png" />
   <link rel="stylesheet" href="./styles/main.css" />
   <link rel="stylesheet" href="./styles/workspace.css" />
   <script type="module" src="./js/app.js"></script>
 </head>
 <body>
   <div id="splash" class="splash" role="status" aria-live="polite">
-    <div class="glass splash-card"><div class="brand-mark">S</div><h1>Sem<span>Stack</span></h1><p>Getting your semester ready</p><div class="loader"><i></i></div><small id="boot-status">Loading your browser profile…</small></div>
+    <div class="glass splash-card"><img class="logo-mark splash-logo" src="./assets/semstack-mark.png" alt="" /><h1>Sem<span>Stack</span></h1><p>Getting your semester ready</p><div class="loader"><i></i></div><small id="boot-status">Loading your browser profile…</small></div>
   </div>
   <section id="auth-screen" hidden aria-label="Welcome and sign in"></section>
   <div id="app" hidden>
     <header class="app-header glass">
       <div class="shell header-line">
-        <a class="brand" href="#" aria-label="SemStack home"><span class="brand-mark">S</span><span><strong>Sem<span>Stack</span></strong><small>GPA & Program Planner</small></span></a>
-        <div class="header-actions"><span id="save-status" class="save-label" role="status">Saved on this browser</span><button id="theme-toggle" class="icon-btn" aria-label="Switch to dark mode" title="Toggle color theme">☾</button><details class="profile-menu"><summary id="profile-summary">Profile</summary><div class="glass menu-content"><strong id="profile-name"></strong><small id="profile-mode"></small><button data-action="program-focus">Switch program</button><button data-action="export">Export my backup</button><button data-action="logout">Log out / Switch profile</button></div></details></div>
+        <a class="brand" href="#" aria-label="SemStack home"><img class="logo-mark" src="./assets/semstack-mark.png" alt="" /><span><strong>Sem<span>Stack</span></strong><small>GPA & Program Planner</small></span></a>
+        <div class="header-actions"><span id="save-status" class="save-label" role="status">Saved on this browser</span><details class="theme-studio"><summary>Theme studio</summary><div class="theme-studio-panel"><label>Color palette<select id="theme-select" aria-label="Choose color palette"><option value="popular">Popular</option><option value="obsidian-mint">Obsidian Mint</option><option value="cobalt-pop">Cobalt Pop</option><option value="heritage-grove">Heritage Grove</option><option value="dusty-rosewood">Dusty Rosewood</option><option value="vivid-studio">Vivid Studio</option></select></label><p class="muted small">Choose a palette and switch light or dark mode.</p></div></details><button id="theme-toggle" class="icon-btn" aria-label="Switch to dark mode" title="Toggle color theme">☾</button><details class="profile-menu"><summary id="profile-summary">Profile</summary><div class="glass menu-content"><strong id="profile-name"></strong><small id="profile-mode"></small><button data-action="program-focus">Switch program</button><button data-action="tour">Show welcome guide</button><button data-action="export">Export my backup</button><button data-action="logout">Log out / Switch profile</button></div></details></div>
       </div>
       <nav class="shell tabs" aria-label="Planner views"><button data-tab="semester" class="active" aria-current="page" aria-label="Semester calculator"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 9h8M8 13h3M8 17h2M14 13h2M14 17h2"/></svg></span><span>Marks</span></button><button data-tab="solver" aria-label="Target SGPA solver"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l7-7M17 5h2v2"/></svg></span><span>Targets</span></button><button data-tab="cgpa" aria-label="CGPA organizer"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M7 15l4-5 4 3 5-7M16 6h4v4"/></svg></span><span>Progress</span></button><button data-tab="analytics" aria-label="Academic analytics"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6"/></svg></span><span>Analytics</span></button><button data-tab="settings" aria-label="Grading & data"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--solid)"/><circle cx="15" cy="12" r="2" fill="var(--solid)"/><circle cx="11" cy="17" r="2" fill="var(--solid)"/></svg></span><span>Settings</span></button></nav>
     </header>
@@ -33,6 +34,8 @@
     </main>
     <footer class="shell">SemStack · Your semester, in perspective.<br><span>Independent student planning aid. Confirm curriculum, credits and grading rules with your institution.</span></footer>
   </div>
+  <dialog id="cleanup-dialog" aria-labelledby="cleanup-title"><h2 id="cleanup-title">Remove unscanned courses?</h2><p>These courses were not included in the last reviewed document for this semester. OCR can miss courses, so check the list carefully.</p><ul id="cleanup-list"></ul><p class="muted small">Their saved marks will also be removed. You can undo this for five seconds.</p><div class="dialog-footer"><button data-action="cleanup-cancel" class="secondary">Cancel</button><button data-action="cleanup-confirm" class="primary">Remove courses</button></div></dialog>
+  <dialog id="welcome-dialog" aria-labelledby="welcome-title"><div class="dialog-header"><h2 id="welcome-title">Welcome</h2><button data-action="tour-skip" class="quiet">Skip guide</button></div><div id="welcome-content"></div><div class="dialog-footer"><button data-action="tour-back" class="secondary" id="tour-back">Back</button><button data-action="tour-next" class="primary" id="tour-next">Next</button></div></dialog>
   <dialog id="import-dialog" aria-labelledby="import-title">
     <div class="dialog-header"><div><h2 id="import-title">Import, review, make it yours.</h2></div><button type="button" data-action="close-import" class="icon-btn" aria-label="Close curriculum importer">×</button></div>
     <p class="muted">Extract a text-searchable PDF or add rows manually. Nothing is saved until you review and confirm.</p>
